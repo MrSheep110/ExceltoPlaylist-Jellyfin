@@ -11,7 +11,7 @@
         "version": "1.0.13.0",
         "changelog": "CRASH FIX - removed Dictionary-typed member from the plugin configuration (Jellyfin's XmlSerializer-based config persistence cannot serialize IDictionary types, which threw inside the scheduled-sync background service and crashed the host in a restart loop); change-detection fingerprints are now persisted as JSON in the plugin data folder\n- Suppressed repeated per-row warnings: one line per title per reason, with a collapsed-count summary per sync\n- Change detection: playlists whose matched items are identical to the previous sync are skipped instead of rewritten (fingerprints persisted in the plugin data folder)\n- Sidebar configuration page: auto-sync toggle + interval, Excel file path, target-user dropdown, library filter, log file path, and a live list of created playlists with item counts\n- New endpoints: GET /ExcelPlaylists/Users and GET /ExcelPlaylists/Playlists for the sidebar page",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.13.0/ExcelPlaylists-1.0.13.zip",
+        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/release/ExcelPlaylists-1.0.13.zip",
         "checksum": "d4cd0b2875230994fcfb00dec1de743a",
         "timestamp": "2026-12-20T05:53:38Z"
       },
@@ -19,7 +19,7 @@
         "version": "1.0.12.0",
         "changelog": "ABSOLUTE EPISODE # - new optional Excel column 'Absolute Episode #' maps a series-wide episode number to the correct library season + per-season episode index (absolute 220 lands in Season 5 based on actual per-season counts). Takes priority over Season/Episode when present; rows with neither behave as before",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.12.0/ExcelPlaylists-1.0.12.zip",
+        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/release/ExcelPlaylists-1.0.12.zip",
         "checksum": "e2c15f468ae5b8d65190b9e766ce05e1",
         "timestamp": "2026-12-20T05:53:38Z"
       },
@@ -27,7 +27,7 @@
         "version": "1.0.11.0",
         "changelog": "SELECTIVE MATCHING - rows with BOTH Season # and Episode # now resolve to the exact episode item (e.g. Clone Wars S1E1 adds one episode, not the whole series; each Acolyte row adds its own episode). Rows without Season/Episode are unchanged",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.11.0/ExcelPlaylists-1.0.11.zip",
+        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/release/ExcelPlaylists-1.0.11.zip",
         "checksum": "b098de8fae61c4661e88cc062bb1184e",
         "timestamp": "2026-12-20T05:53:38Z"
       },
@@ -35,7 +35,7 @@
         "version": "1.0.10.0",
         "changelog": "BUGFIX - sheets without a Playlist column (sheet name = playlist name) were parsed but the group was never registered, so every workbook using sheet-name playlists reported 'No playlist rows found'",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.10.0/ExcelPlaylists-1.0.10.zip",
+        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/release/ExcelPlaylists-1.0.10.zip",
         "checksum": "352a89cdeb015f98c825540cff07994d",
         "timestamp": "2026-12-20T05:53:38Z"
       },
