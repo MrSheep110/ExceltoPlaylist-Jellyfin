@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -7,8 +7,15 @@ namespace Jellyfin.Plugin.ExcelPlaylists.Services;
 
 /// <summary>
 /// Persists the change-detection fingerprints (playlist name -> SHA-256 of the
-/// synced item id list) in the plugin's data folder so that unchanged playlists
-/// are skipped across server restarts.
+/// parsed Excel rows for that playlist) in the plugin's data folder so that
+/// unchanged playlists are skipped across server restarts.
+///
+/// 1.0.14: value semantics changed from a hash of resolved library item ids to a
+/// hash of the Excel row content, so unchanged sheets can be skipped BEFORE any
+/// per-row matching runs (no per-row log lines). Values stored by 1.0.13/1.0.14
+/// are plain hex strings; they simply never match the new content hashes, so the
+/// first sync after upgrading rewrites each playlist once and subsequent syncs
+/// skip.
 ///
 /// NOTE: stored as JSON, NOT XML. XmlSerializer cannot serialize types that
 /// implement IDictionary (e.g. Dictionary&lt;string,string&gt;) and throws

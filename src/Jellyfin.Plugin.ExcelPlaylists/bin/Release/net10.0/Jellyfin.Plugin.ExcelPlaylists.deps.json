@@ -6,7 +6,7 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v10.0": {
-      "Jellyfin.Plugin.ExcelPlaylists/1.0.13.0": {
+      "Jellyfin.Plugin.ExcelPlaylists/1.0.14.0": {
         "dependencies": {
           "ClosedXML": "0.105.0",
           "Jellyfin.Common": "12.4.0",
@@ -420,7 +420,7 @@
     }
   },
   "libraries": {
-    "Jellyfin.Plugin.ExcelPlaylists/1.0.13.0": {
+    "Jellyfin.Plugin.ExcelPlaylists/1.0.14.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

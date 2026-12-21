@@ -1,10 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Jellyfin.Plugin.ExcelPlaylists</AssemblyName>
     <RootNamespace>Jellyfin.Plugin.ExcelPlaylists</RootNamespace>
-    <Version>1.0.13.0</Version>
+    <Version>1.0.14.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Copy all package dependencies (ClosedXML etc.) to the output so the plugin folder is self-contained. -->

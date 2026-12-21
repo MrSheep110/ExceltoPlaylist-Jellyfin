@@ -8,6 +8,14 @@
     "category": "Media Libraries",
     "versions": [
       {
+        "version": "1.0.14.0",
+        "changelog": "LOG NOISE - duplicate-IMDb failover warnings now collapse to one line per matched show (was one line per Excel row; e.g. 133 Clone Wars lines -> 1); QUIET UNCHANGED - change detection now fingerprints the parsed Excel rows themselves and skips an unchanged playlist BEFORE any row matching runs, so an unchanged sheet produces exactly one log line per playlist",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/release/ExcelPlaylists-1.0.14.zip",
+        "checksum": "d3f5cb877d893d73b226f5d0cf9dc0c1",
+        "timestamp": "2026-12-21T03:30:00Z"
+      },
+      {
         "version": "1.0.13.0",
         "changelog": "CRASH FIX - removed Dictionary-typed member from the plugin configuration (Jellyfin's XmlSerializer-based config persistence cannot serialize IDictionary types, which threw inside the scheduled-sync background service and crashed the host in a restart loop); change-detection fingerprints are now persisted as JSON in the plugin data folder\n- Suppressed repeated per-row warnings: one line per title per reason, with a collapsed-count summary per sync\n- Change detection: playlists whose matched items are identical to the previous sync are skipped instead of rewritten (fingerprints persisted in the plugin data folder)\n- Sidebar configuration page: auto-sync toggle + interval, Excel file path, target-user dropdown, library filter, log file path, and a live list of created playlists with item counts\n- New endpoints: GET /ExcelPlaylists/Users and GET /ExcelPlaylists/Playlists for the sidebar page",
         "targetAbi": "12.4.0.0",

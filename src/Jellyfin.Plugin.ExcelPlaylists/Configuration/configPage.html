@@ -1,4 +1,4 @@
-<div data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+﻿<div data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
     <div data-role="content">
         <div class="content-primary">
             <form class="excelPlaylistsConfigurationForm">
@@ -68,7 +68,7 @@
                             </tr>
                         </thead>
                         <tbody id="PlaylistTableBody">
-                            <tr><td colspan="3" style="opacity:0.7;">Loading…</td></tr>
+                            <tr><td colspan="3" style="opacity:0.7;">Loadingâ€¦</td></tr>
                         </tbody>
                     </table>
                     <div class="fieldDescription" id="PlaylistTableNote"></div>
@@ -79,7 +79,7 @@
     <script>
         (function () {
             var pluginId = '3f9c1a72-6b48-4e5f-9a21-8d7c6b5a4e3f';
-            var pluginVersion = '1.0.13';
+            var pluginVersion = '1.0.14';
 
             function authHeaders(extra) {
                 var headers = extra || {};
@@ -261,7 +261,7 @@
                 var note = document.getElementById('PlaylistTableNote');
                 var select = document.getElementById('TargetUserName');
                 var userName = select ? select.value : '';
-                body.innerHTML = '<tr><td colspan="4" style="opacity:0.7;">Loading…</td></tr>';
+                body.innerHTML = '<tr><td colspan="4" style="opacity:0.7;">Loadingâ€¦</td></tr>';
                 note.textContent = '';
 
                 var url = 'ExcelPlaylists/Playlists';

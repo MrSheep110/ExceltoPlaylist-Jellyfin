@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -109,11 +109,42 @@ public class ExcelPlaylistService : IExcelPlaylistService
         var resolver = new ItemResolver(_libraryManager, _logger, config.LibraryFilter);
 
         // Change detection (1.0.13): fingerprints from the previous successful run.
+        // 1.0.14: fingerprints are now computed from the parsed Excel rows themselves
+        // (not from resolved library ids), so an unchanged sheet is skipped BEFORE
+        // any per-row matching happens - no per-row log lines for unchanged playlists.
         var fingerprints = FingerprintStore.Load();
 
         foreach (var group in groups)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            var excelFingerprint = ComputeExcelFingerprint(group);
+
+            // Early skip (1.0.14): if the workbook rows for this playlist are identical
+            // to the last run AND the playlist still exists on the server, log one
+            // line and skip the whole group without touching any row.
+            var previousFingerprint = fingerprints.TryGetValue(group.Name, out var stored) ? stored : null;
+            var existingPlaylist = _playlistManager
+                .GetPlaylists(user.Id)
+                .FirstOrDefault(p => string.Equals(p.Name, group.Name, StringComparison.OrdinalIgnoreCase));
+
+            if (existingPlaylist is not null
+                && string.Equals(previousFingerprint, excelFingerprint, StringComparison.OrdinalIgnoreCase))
+            {
+                var skipEntry = new PlaylistSyncEntryDto
+                {
+                    Name = group.Name,
+                    RowsRead = group.Rows.Count,
+                    Unchanged = true,
+                    PlaylistId = existingPlaylist.Id.ToString("N")
+                };
+                _logger.LogInformation(
+                    "Excel playlist '{Playlist}': no change detected ({Count} row(s) identical to last sync); skipping.",
+                    group.Name, group.Rows.Count);
+                FileLogger.Info($"Playlist '{group.Name}': no change detected ({group.Rows.Count} row(s) identical to last sync) - skipped.");
+                result.Playlists.Add(skipEntry);
+                continue;
+            }
 
             MarkImdbDuplicates(group);
 
@@ -163,29 +194,10 @@ public class ExcelPlaylistService : IExcelPlaylistService
             var matchedIds = matched.Select(i => i.Id).ToList();
             var playlistMediaType = InferPlaylistMediaType(matched);
 
-            var existing = _playlistManager
-                .GetPlaylists(user.Id)
-                .FirstOrDefault(p => string.Equals(p.Name, group.Name, StringComparison.OrdinalIgnoreCase));
-
-            var fingerprint = ComputeFingerprint(matchedIds);
-            var previousFingerprint = fingerprints.TryGetValue(group.Name, out var stored) ? stored : null;
+            var existing = existingPlaylist;
 
             if (existing is not null)
             {
-                if (string.Equals(previousFingerprint, fingerprint, StringComparison.OrdinalIgnoreCase))
-                {
-                    // 1.0.13 change detection: the playlist on the server already
-                    // contains exactly these items; leave it untouched.
-                    entry.Unchanged = true;
-                    entry.PlaylistId = existing.Id.ToString("N");
-                    _logger.LogInformation(
-                        "Excel playlist '{Playlist}': no change detected ({Count} items identical); skipping update.",
-                        group.Name, matchedIds.Count);
-                    FileLogger.Info($"Playlist '{group.Name}': no change detected ({matchedIds.Count} item(s) identical) - skipped.");
-                    result.Playlists.Add(entry);
-                    continue;
-                }
-
                 await _playlistManager.UpdatePlaylist(new PlaylistUpdateRequest
                 {
                     Id = existing.Id,
@@ -196,7 +208,7 @@ public class ExcelPlaylistService : IExcelPlaylistService
 
                 entry.PlaylistId = existing.Id.ToString("N");
                 entry.Created = false;
-                fingerprints[group.Name] = fingerprint;
+                fingerprints[group.Name] = excelFingerprint;
                 _logger.LogInformation(
                     "Excel playlist '{Playlist}': updated existing playlist {PlaylistId} with {Count} items.",
                     group.Name, entry.PlaylistId, matchedIds.Count);
@@ -215,7 +227,7 @@ public class ExcelPlaylistService : IExcelPlaylistService
 
                 entry.PlaylistId = created.Id;
                 entry.Created = true;
-                fingerprints[group.Name] = fingerprint;
+                fingerprints[group.Name] = excelFingerprint;
                 _logger.LogInformation(
                     "Excel playlist '{Playlist}': created playlist {PlaylistId} with {Count} items.",
                     group.Name, created.Id, matchedIds.Count);
@@ -299,13 +311,37 @@ public class ExcelPlaylistService : IExcelPlaylistService
     }
 
     /// <summary>
-    /// Stable content fingerprint of an ordered item-id list (1.0.13 change detection).
+    /// Stable content fingerprint of a playlist group's parsed Excel rows (1.0.14 change
+    /// detection). Hashes the meaningful cell content of every row (order, IMDb id, name,
+    /// artist, album, season, episode, absolute episode) in row order, so any edit to the
+    /// sheet changes the fingerprint while an untouched sheet does not.
     /// </summary>
-    private static string ComputeFingerprint(IReadOnlyList<Guid> ids)
+    private static string ComputeExcelFingerprint(ExcelPlaylistGroup group)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(",", ids)));
+        var sb = new StringBuilder();
+        sb.Append(group.Name).Append('\n');
+        foreach (var row in group.Rows)
+        {
+            sb.Append(row.Order?.ToString() ?? string.Empty).Append('|')
+              .Append(NormalizeForFingerprint(row.ImdbId)).Append('|')
+              .Append(NormalizeForFingerprint(row.Title)).Append('|')
+              .Append(NormalizeForFingerprint(row.Artist)).Append('|')
+              .Append(NormalizeForFingerprint(row.Album)).Append('|')
+              .Append(NormalizeForFingerprint(row.SeasonText)).Append('|')
+              .Append(NormalizeForFingerprint(row.EpisodeText)).Append('|')
+              .Append(NormalizeForFingerprint(row.AbsoluteEpisodeText)).Append('|')
+              .Append(NormalizeForFingerprint(row.ItemIdText)).Append('\n');
+        }
+
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
         return Convert.ToHexString(hash);
     }
+
+    /// <summary>
+    /// Normalizes a cell value for fingerprinting: trimmed, case-folded.
+    /// </summary>
+    private static string NormalizeForFingerprint(string? value)
+        => (value ?? string.Empty).Trim().ToLowerInvariant();
 
     /// <summary>
     /// Picks a playlist MediaType that fits the matched items: Video when every

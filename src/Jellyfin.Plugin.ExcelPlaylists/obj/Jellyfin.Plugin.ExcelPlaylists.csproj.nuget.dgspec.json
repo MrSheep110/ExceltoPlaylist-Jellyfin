@@ -5,7 +5,7 @@
   },
   "projects": {
     "Z:\\AI Projects\\jellyfin-excel-playlists\\src\\Jellyfin.Plugin.ExcelPlaylists\\Jellyfin.Plugin.ExcelPlaylists.csproj": {
-      "version": "1.0.13",
+      "version": "1.0.14",
       "restore": {
         "projectUniqueName": "Z:\\AI Projects\\jellyfin-excel-playlists\\src\\Jellyfin.Plugin.ExcelPlaylists\\Jellyfin.Plugin.ExcelPlaylists.csproj",
         "projectName": "Jellyfin.Plugin.ExcelPlaylists",

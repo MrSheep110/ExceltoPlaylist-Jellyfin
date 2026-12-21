@@ -129,10 +129,14 @@ public class ItemResolver
                 }
 
                 imdbLastResort = byImdb;
-                _logger.LogInformation(
-                    "Row '{Describe}': IMDb id {Imdb} is duplicated by another row in this playlist; failing over to name matching.",
-                    row.Describe(), row.ImdbId);
-                FileLogger.Info($"Row '{row.Describe()}': duplicate IMDb id {row.ImdbId}; failing over to name matching (IMDb match '{byImdb.Name}' kept as last resort).");
+                // 1.0.14: one line per matched show, not one per row.
+                if (WarnOnce($"imdb-dup:{byImdb.Name}"))
+                {
+                    _logger.LogInformation(
+                        "'{Title}': IMDb id {Imdb} is duplicated by multiple rows in this playlist; failing over to name matching (IMDb match kept as last resort).",
+                        byImdb.Name, row.ImdbId);
+                    FileLogger.Info($"'{byImdb.Name}': duplicate IMDb id {row.ImdbId}; failing over to name matching (IMDb match kept as last resort).");
+                }
             }
         }
 
