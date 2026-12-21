@@ -1,0 +1,332 @@
+<div data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <form class="excelPlaylistsConfigurationForm">
+                <div class="sectionTitle-sectionTitle">Sync source</div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="ExcelFilePath">Excel file path</label>
+                    <input id="ExcelFilePath" is="emby-input" type="text" />
+                    <div class="fieldDescription">Full path to the .xlsx workbook as seen by the Jellyfin server.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="LibraryFilter">Library filter (optional)</label>
+                    <input id="LibraryFilter" is="emby-input" type="text" />
+                    <div class="fieldDescription">Comma-separated library names to search, e.g. "Movies, Music". Empty searches all libraries.</div>
+                </div>
+
+                <div class="sectionTitle-sectionTitle">Automation</div>
+                <div class="inputContainer checkboxContainer-descriptionCheckboxContainer" style="margin-bottom: 1.2em;">
+                    <label class="checkboxContainer checkboxContainer-withDescription">
+                        <input id="AutoSyncEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Enable auto-sync</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">When enabled, the plugin syncs the workbook on a timer.</div>
+                </div>
+                <div class="inputContainer" id="SyncIntervalContainer" style="display:none;">
+                    <label class="inputLabel inputLabelUnfocused" for="SyncIntervalMinutes">Auto-sync interval (minutes)</label>
+                    <input id="SyncIntervalMinutes" is="emby-input" type="number" min="5" step="5" value="60" />
+                    <div class="fieldDescription">How often the automatic sync runs. Minimum 5 minutes. A server restart is required for interval changes to take effect.</div>
+                </div>
+
+                <div class="sectionTitle-sectionTitle">Target</div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="TargetUserName">Target user</label>
+                    <select id="TargetUserName" is="emby-select" class="emby-select-withcolor" style="width:100%;">
+                        <option value="">(first user on the server)</option>
+                    </select>
+                    <div class="fieldDescription">The user whose playlists are created and updated.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="LogFilePath">Log file path (optional)</label>
+                    <input id="LogFilePath" is="emby-input" type="text" />
+                    <div class="fieldDescription">Full path of a log file the plugin appends to (e.g. "/config/logs/excelplaylists.log" on the server). Empty disables file logging.</div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block">
+                        <span>Save</span>
+                    </button>
+                    <button is="emby-button" type="button" class="raised block runSyncButton">
+                        <span>Run sync now</span>
+                    </button>
+                </div>
+
+                <div class="sectionTitle-sectionTitle">Created playlists</div>
+                <div class="verticalSection verticalSection-extrabottompadding">
+                    <div style="margin-bottom: 0.8em;">
+                        <button is="emby-button" type="button" class="raised block refreshPlaylistsButton">
+                            <span>Refresh playlist list</span>
+                        </button>
+                    </div>
+                    <table class="detailTable" id="PlaylistTable" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;">Playlist</th>
+                                <th style="text-align:right; width:10em; padding-right:3em;">Items</th>
+                                <th style="text-align:left; width:22em;">Playlist ID</th>
+                                <th style="text-align:right; width:8em;">&nbsp;</th>
+                            </tr>
+                        </thead>
+                        <tbody id="PlaylistTableBody">
+                            <tr><td colspan="3" style="opacity:0.7;">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="fieldDescription" id="PlaylistTableNote"></div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var pluginId = '3f9c1a72-6b48-4e5f-9a21-8d7c6b5a4e3f';
+            var pluginVersion = '1.0.13';
+
+            function authHeaders(extra) {
+                var headers = extra || {};
+                var token = (typeof ApiClient.accessToken === 'function') ? ApiClient.accessToken() : null;
+                if (token) {
+                    // Jellyfin 12.x authenticates with the legacy-style Emby auth string
+                    // in the Authorization header, not the old X-Emby-Token header.
+                    headers['Authorization'] = 'MediaBrowser Client="ExcelPlaylistsPlugin", Device="Jellyfin Web", DeviceId="excel-playlists-plugin", Version="' + pluginVersion + '", Token="' + encodeURIComponent(token) + '"';
+                    headers['X-Emby-Token'] = token; // harmless belt-and-braces for other versions
+                }
+                return headers;
+            }
+
+            function apiGet(path) {
+                return fetch(ApiClient.getUrl(path), { method: 'GET', headers: authHeaders() });
+            }
+
+            function loadConfig() {
+                return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    document.getElementById('ExcelFilePath').value = config.ExcelFilePath || '';
+                    document.getElementById('LibraryFilter').value = config.LibraryFilter || '';
+                    document.getElementById('LogFilePath').value = config.LogFilePath || '';
+
+                    var interval = config.SyncIntervalMinutes || 0;
+                    var autoSync = document.getElementById('AutoSyncEnabled');
+                    var intervalInput = document.getElementById('SyncIntervalMinutes');
+                    autoSync.checked = interval > 0;
+                    intervalInput.value = interval > 0 ? interval : 60;
+                    document.getElementById('SyncIntervalContainer').style.display = autoSync.checked ? '' : 'none';
+
+                    // Populate the target-user dropdown after the user list loads.
+                    return loadUsers(config.TargetUserName || '');
+                });
+            }
+
+            function loadUsers(selectedName) {
+                return apiGet('ExcelPlaylists/Users').then(function (r) {
+                    return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status));
+                }).then(function (data) {
+                    var users = (data && data.users) || [];
+                    var select = document.getElementById('TargetUserName');
+                    select.innerHTML = '';
+                    var fallback = document.createElement('option');
+                    fallback.value = '';
+                    fallback.textContent = users.length ? '(first user on the server)' : '(enter username - user list unavailable)';
+                    select.appendChild(fallback);
+                    for (var i = 0; i < users.length; i++) {
+                        var opt = document.createElement('option');
+                        opt.value = users[i].name;
+                        opt.textContent = users[i].name;
+                        select.appendChild(opt);
+                    }
+                    if (selectedName) {
+                        select.value = selectedName;
+                        if (select.value !== selectedName) {
+                            // Saved user not in the list; keep it selectable anyway.
+                            var missing = document.createElement('option');
+                            missing.value = selectedName;
+                            missing.textContent = selectedName + ' (saved)';
+                            select.appendChild(missing);
+                            select.value = selectedName;
+                        }
+                    }
+                }).catch(function () {
+                    // User list unavailable: fall back to a free-text entry.
+                    var select = document.getElementById('TargetUserName');
+                    select.innerHTML = '';
+                    var opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = '(first user on the server)';
+                    select.appendChild(opt);
+                    var text = document.createElement('input');
+                    text.is = 'emby-input';
+                    text.type = 'text';
+                    text.id = 'TargetUserNameText';
+                    text.placeholder = 'Username (user list unavailable)';
+                    text.style.width = '100%';
+                    select.parentNode.appendChild(text);
+                    if (selectedName) { text.value = selectedName; }
+                });
+            }
+
+            function collectConfig() {
+                var targetSelect = document.getElementById('TargetUserName');
+                var targetText = document.getElementById('TargetUserNameText');
+                var targetName = targetSelect ? targetSelect.value : '';
+                if (targetText && !targetName) { targetName = targetText.value.trim(); }
+
+                var autoSync = document.getElementById('AutoSyncEnabled').checked;
+                var interval = parseInt(document.getElementById('SyncIntervalMinutes').value, 10);
+                if (!isFinite(interval) || interval < 5) { interval = 60; }
+
+                return {
+                    ExcelFilePath: document.getElementById('ExcelFilePath').value.trim(),
+                    TargetUserName: targetName,
+                    LibraryFilter: document.getElementById('LibraryFilter').value.trim(),
+                    LogFilePath: document.getElementById('LogFilePath').value.trim(),
+                    SyncIntervalMinutes: autoSync ? interval : 0
+                };
+            }
+
+            function saveConfig() {
+                // Always merge over the server's current config so nothing else is lost.
+                return ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    var values = collectConfig();
+                    config.ExcelFilePath = values.ExcelFilePath;
+                    config.TargetUserName = values.TargetUserName;
+                    config.LibraryFilter = values.LibraryFilter;
+                    config.LogFilePath = values.LogFilePath;
+                    config.SyncIntervalMinutes = values.SyncIntervalMinutes;
+                    return ApiClient.updatePluginConfiguration(pluginId, config);
+                });
+            }
+
+            document.querySelector('.excelPlaylistsConfigurationForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                saveConfig().then(function () {
+                    Dashboard.hideLoadingMsg();
+                    Dashboard.alert('Settings saved.' + (document.getElementById('AutoSyncEnabled').checked ? '\nNote: an interval change takes effect after a server restart.' : ''));
+                }).catch(function (err) {
+                    Dashboard.hideLoadingMsg();
+                    Dashboard.alert('Failed to save settings: ' + err);
+                });
+            });
+
+            document.getElementById('AutoSyncEnabled').addEventListener('change', function () {
+                document.getElementById('SyncIntervalContainer').style.display = this.checked ? '' : 'none';
+            });
+
+            function postSync() {
+                return fetch(ApiClient.getUrl('ExcelPlaylists/Sync'), { method: 'POST', headers: authHeaders() });
+            }
+
+            document.querySelector('.runSyncButton').addEventListener('click', function () {
+                Dashboard.showLoadingMsg();
+                // Auto-save the form first so "Run sync now" never runs against stale/empty saved settings.
+                saveConfig().then(postSync)
+                    .then(function (r) {
+                        return r.text().then(function (text) { return { ok: r.ok, status: r.status, text: text || '' }; });
+                    })
+                    .then(function (res) {
+                        Dashboard.hideLoadingMsg();
+                        var data = null;
+                        try { data = JSON.parse(res.text); } catch (e) { /* not JSON */ }
+                        if (res.ok && data) {
+                            var success = (data.Success !== undefined && data.Success !== null) ? data.Success : true;
+                            var message = data.Message || data.message || '';
+                            var playlists = data.Playlists || data.playlists || [];
+                            var lines = [];
+                            for (var i = 0; i < playlists.length; i++) {
+                                var p = playlists[i];
+                                var status = (p.Unchanged !== undefined && p.Unchanged) ? 'unchanged (skipped)'
+                                    : ((p.Created !== undefined && p.Created) ? 'created' : 'updated');
+                                lines.push('\u2022 ' + (p.Name || '?') + ' [' + status + ']: '
+                                    + (p.ItemsMatched !== undefined ? p.ItemsMatched : '?') + ' matched, '
+                                    + (p.RowsRead !== undefined ? p.RowsRead : '?') + ' rows read, '
+                                    + ((p.UnmatchedRows || p.unmatchedRows || []).length) + ' unmatched');
+                            }
+                            if (success) {
+                                Dashboard.alert('Sync completed.' + (message ? ' ' + message : '') + (lines.length ? '\n' + lines.join('\n') : ''));
+                            } else {
+                                Dashboard.alert('Sync reported a problem from the server:' + (message ? '\n\n' + message : '') + '\n\nCheck the plugin log file for details.');
+                            }
+                            refreshPlaylists();
+                        } else {
+                            var token = (typeof ApiClient.accessToken === 'function') ? ApiClient.accessToken() : null;
+                            Dashboard.alert('Sync failed (HTTP ' + res.status + ', token: ' + (token ? 'present' : 'none') + '): ' + res.text.substring(0, 300));
+                        }
+                    })
+                    .catch(function (err) {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('Sync request error: ' + err);
+                    });
+            });
+
+            function refreshPlaylists() {
+                var body = document.getElementById('PlaylistTableBody');
+                var note = document.getElementById('PlaylistTableNote');
+                var select = document.getElementById('TargetUserName');
+                var userName = select ? select.value : '';
+                body.innerHTML = '<tr><td colspan="4" style="opacity:0.7;">Loading…</td></tr>';
+                note.textContent = '';
+
+                var url = 'ExcelPlaylists/Playlists';
+                if (userName) { url += '?userName=' + encodeURIComponent(userName); }
+
+                return apiGet(url).then(function (r) {
+                    return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status));
+                }).then(function (data) {
+                    var playlists = (data && data.playlists) || [];
+                    if (!playlists.length) {
+                        body.innerHTML = '<tr><td colspan="4" style="opacity:0.7;">No playlists found for this user yet. Run a sync to create them.</td></tr>';
+                        return;
+                    }
+                    var html = '';
+                    for (var i = 0; i < playlists.length; i++) {
+                        var p = playlists[i];
+                        var name = String(p.name || p.Name || '?').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+                        var items = (p.items !== undefined ? p.items : p.Items);
+                        var id = String(p.id || p.Id || '');
+                        html += '<tr><td style="text-align:left;">' + name + '</td>'
+                            + '<td style="text-align:right; padding-right:3em;">' + items + '</td>'
+                            + '<td style="text-align:left; opacity:0.7;"><code>' + id + '</code></td>'
+                            + '<td style="text-align:right;"><button is="emby-button" type="button" class="raised emby-button deletePlaylistButton" data-playlist-id="' + id + '" data-playlist-name="' + name.replace(/"/g, '&quot;') + '" style="padding:0.4em 0.8em;">Remove</button></td></tr>';
+                    }
+                    body.innerHTML = html;
+                    note.textContent = 'Showing playlists for user: ' + (data.userName || userName || '(first user)') + '. This list is live from the server; delete stale playlists with the Remove button.';
+                    Array.prototype.forEach.call(body.querySelectorAll('.deletePlaylistButton'), function (btn) {
+                        btn.addEventListener('click', function () {
+                            deletePlaylist(btn.getAttribute('data-playlist-id'), btn.getAttribute('data-playlist-name'));
+                        });
+                    });
+                }).catch(function () {
+                    body.innerHTML = '<tr><td colspan="4" style="opacity:0.7;">Could not load the playlist list.</td></tr>';
+                });
+            }
+
+            function deletePlaylist(id, name) {
+                if (!window.confirm('Delete playlist \'' + name + '\' from the server?\n\nThis removes the playlist itself (its media is not deleted). This cannot be undone.')) {
+                    return;
+                }
+                fetch('ExcelPlaylists/Playlists/' + encodeURIComponent(id) + '/Delete', {
+                    method: 'POST',
+                    headers: authHeaders({ 'Content-Type': 'application/json' })
+                }).then(function (res) {
+                    if (res.ok) {
+                        Dashboard.alert('Playlist \'' + name + '\' deleted.');
+                    } else {
+                        return res.text().then(function (text) {
+                            Dashboard.alert('Delete failed (HTTP ' + res.status + '): ' + text.substring(0, 300));
+                        });
+                    }
+                }).catch(function (err) {
+                    Dashboard.alert('Delete request error: ' + err);
+                }).then(function () {
+                    refreshPlaylists();
+                });
+            }
+
+            document.querySelector('.refreshPlaylistsButton').addEventListener('click', function () {
+                refreshPlaylists();
+            });
+
+            loadConfig().then(function () {
+                refreshPlaylists();
+            });
+        })();
+    </script>
+</div>

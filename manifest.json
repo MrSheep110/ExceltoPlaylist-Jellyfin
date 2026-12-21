@@ -1,0 +1,124 @@
+[
+  {
+    "guid": "3f9c1a72-6b48-4e5f-9a21-8d7c6b5a4e3f",
+    "name": "Excel Playlists",
+    "description": "Builds Jellyfin playlists from an Excel workbook. Each worksheet becomes a playlist for the configured user; rows are matched to library items by IMDb id first, falling back to name matching.",
+    "overview": "Excel-driven playlists for Jellyfin 12.4",
+    "owner": "MrSheep110",
+    "category": "Media Libraries",
+    "versions": [
+      {
+        "version": "1.0.13.0",
+        "changelog": "CRASH FIX - removed Dictionary-typed member from the plugin configuration (Jellyfin's XmlSerializer-based config persistence cannot serialize IDictionary types, which threw inside the scheduled-sync background service and crashed the host in a restart loop); change-detection fingerprints are now persisted as JSON in the plugin data folder\n- Suppressed repeated per-row warnings: one line per title per reason, with a collapsed-count summary per sync\n- Change detection: playlists whose matched items are identical to the previous sync are skipped instead of rewritten (fingerprints persisted in the plugin data folder)\n- Sidebar configuration page: auto-sync toggle + interval, Excel file path, target-user dropdown, library filter, log file path, and a live list of created playlists with item counts\n- New endpoints: GET /ExcelPlaylists/Users and GET /ExcelPlaylists/Playlists for the sidebar page",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.13.0/ExcelPlaylists-1.0.13.zip",
+        "checksum": "d4cd0b2875230994fcfb00dec1de743a",
+        "timestamp": "2026-12-20T05:53:38Z"
+      },
+      {
+        "version": "1.0.12.0",
+        "changelog": "ABSOLUTE EPISODE # - new optional Excel column 'Absolute Episode #' maps a series-wide episode number to the correct library season + per-season episode index (absolute 220 lands in Season 5 based on actual per-season counts). Takes priority over Season/Episode when present; rows with neither behave as before",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.12.0/ExcelPlaylists-1.0.12.zip",
+        "checksum": "e2c15f468ae5b8d65190b9e766ce05e1",
+        "timestamp": "2026-12-20T05:53:38Z"
+      },
+      {
+        "version": "1.0.11.0",
+        "changelog": "SELECTIVE MATCHING - rows with BOTH Season # and Episode # now resolve to the exact episode item (e.g. Clone Wars S1E1 adds one episode, not the whole series; each Acolyte row adds its own episode). Rows without Season/Episode are unchanged",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.11.0/ExcelPlaylists-1.0.11.zip",
+        "checksum": "b098de8fae61c4661e88cc062bb1184e",
+        "timestamp": "2026-12-20T05:53:38Z"
+      },
+      {
+        "version": "1.0.10.0",
+        "changelog": "BUGFIX - sheets without a Playlist column (sheet name = playlist name) were parsed but the group was never registered, so every workbook using sheet-name playlists reported 'No playlist rows found'",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/MrShe/jellyfin-excel-playlists/releases/download/v1.0.10.0/ExcelPlaylists-1.0.10.zip",
+        "checksum": "352a89cdeb015f98c825540cff07994d",
+        "timestamp": "2026-12-20T05:53:38Z"
+      },
+      {
+        "version": "1.0.9.0",
+        "changelog": "Parse diagnostics now written to the plugin log file (per-sheet used-row counts, header mapping, parsed row counts) to diagnose 'No playlist rows found'",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.8.0",
+        "changelog": "Run sync now auto-saves the form first (reinstalling a plugin resets saved settings, which caused 'Excel file not found'); save errors are now surfaced",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.7.0",
+        "changelog": "Log file path may now be a folder (plugin writes excelplaylists.log inside it); settings page now shows the server's sync result message instead of always reporting success",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.6.0",
+        "changelog": "Fixed sync 401 - Jellyfin 12.4 web client authenticates via an Authorization header carrying the MediaBrowser auth string (with Token=), not the legacy X-Emby-Token header; the sync call now sends both",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.5.0",
+        "changelog": "Sync button now authenticates via ApiClient.fetchWithAuth instead of a manual X-Emby-Token header (fixes 401)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.4.0",
+        "changelog": "Fixed sync endpoint auth - policy 'DefaultAuthorization' does not exist in Jellyfin 12.4; now uses plain [Authorize] like built-in controllers",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.3.0",
+        "changelog": "Sync button now surfaces HTTP status/body on failure; added GET /ExcelPlaylists/Test probe endpoint to verify route registration",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.2.0",
+        "changelog": "Added optional log file output (LogFilePath setting) with per-row match decisions",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.1.0",
+        "changelog": "Fixed blank settings page (config page HTML was not embedded in the assembly)",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      },
+      {
+        "version": "1.0.0.0",
+        "changelog": "Initial release — sheet-per-playlist, IMDb-primary matching with name fallback and duplicate-IMDb failover, dedupe, order sorting",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "",
+        "checksum": "",
+        "timestamp": ""
+      }
+    ]
+  }
+]
