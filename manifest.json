@@ -11,7 +11,7 @@
         "version": "1.0.14.0",
         "changelog": "LOG NOISE - duplicate-IMDb failover warnings now collapse to one line per matched show (was one line per Excel row; e.g. 133 Clone Wars lines -> 1); QUIET UNCHANGED - change detection now fingerprints the parsed Excel rows themselves and skips an unchanged playlist BEFORE any row matching runs, so an unchanged sheet produces exactly one log line per playlist",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/release/ExcelPlaylists-1.0.14.zip",
+        "sourceUrl": "https://github.com/MrSheep110/ExceltoPlaylist-Jellyfin/releases/download/1.0.14/ExcelPlaylists-1.0.14.zip",
         "checksum": "d3f5cb877d893d73b226f5d0cf9dc0c1",
         "timestamp": "2026-12-21T03:30:00Z"
       },
